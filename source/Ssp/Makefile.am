@@ -24,4 +24,4 @@ bin_PROGRAMS = CcspHomeSecurity
 
 CcspHomeSecurity_CPPFLAGS =
 CcspHomeSecurity_SOURCES = hdk_context.c hdk_methods.c hdk_adi.c hdk.c hdk_device.c hdk_ccsp_mbus.c hdk_encode.c hdk_data.c hnapd.c
-CcspHomeSecurity_LDFLAGS = -lccsp_common -lsyscfg -lcurl -lxml2 -lulog -lsecure_wrapper 
+CcspHomeSecurity_LDFLAGS = -lccsp_common -lsyscfg -lcurl -lxml2 -lulog -lsecure_wrapper -lrdkconfig
