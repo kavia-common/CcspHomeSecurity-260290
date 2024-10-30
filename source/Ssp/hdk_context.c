@@ -47,7 +47,10 @@
 #include "ccsp_base_api.h"
 #include "hdk_ccsp_mbus.h"
 #include "ansc_platform.h"
+#include "secure_wrapper.h"
+#ifdef LIBRDKCONFIG_BUILD
 #include "rdkconfig.h"
+#endif
 //#ifdef defined(_COSA_DRG_CNS_) || defined(_COSA_DRG_TPG_)
 #if 1
 #define MBUS_COMPID_HDK         "eRT.com.cisco.spvtg.ccsp.HNAP"
@@ -171,8 +174,10 @@ void HDK_Context_Free(void* pCtx, int fCommit)
 }
 
 #define TEMP_FILE "/tmp/hnap-file1"
+
 int ValidatSecuredPassword(char *pszPassword)
 {
+#ifdef LIBRDKCONFIG_BUILD
     uint8_t *retpwd=NULL;
     int status=1;
     size_t retpwdsize;
@@ -192,8 +197,41 @@ int ValidatSecuredPassword(char *pszPassword)
         log_printf(LOG_ERR, "%s, Memory deallocation for validation value failed \n",__FUNCTION__);
     }
     return status;
-}
+#else
+    FILE *fp = NULL;
+    char buf[50] = {0};
+    char retPassword[50] = {0};
+    int pwdlen = 0;
+    int sscanf_ret = 0;
 
+    v_secure_system("GetConfigFile " TEMP_FILE);
+    if ( (fp=fopen(TEMP_FILE, "r")) == NULL )
+    {
+        log_printf(LOG_ERR, "ValidateHnapFile failed: file not present\n");
+        v_secure_system("rm -f " TEMP_FILE);
+        return 1;
+    }
+    while ( fgets(buf, sizeof(buf), fp)!= NULL )
+    {
+        /* CID 57191 Calling risky function */
+        sscanf_ret = sscanf(buf,"%49s",retPassword);
+        if (sscanf_ret == 1)
+        {
+            pwdlen = strlen(retPassword);
+            if(strncmp(pszPassword, retPassword,pwdlen) == 0)
+            {
+                fclose(fp);
+                v_secure_system("rm -f " TEMP_FILE);
+                return 0;
+            }
+        }
+    }
+    v_secure_system("rm -f " TEMP_FILE);
+    log_printf(LOG_ERR, "ValidateHnapFile failed\n");
+    fclose(fp);
+    return 1;
+#endif
+}
 
 /*
  * HDK_Context_Authenticate - Authenticate the request
